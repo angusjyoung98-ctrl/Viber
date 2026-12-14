@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#efece6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12110f" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="A simple stopwatch that keeps time when the screen locks and works offline.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Stopwatch">
+  <title>Stopwatch</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <h1 class="brand">Stopwatch</h1>
+      <p class="status" id="status"><span class="dot" aria-hidden="true"></span><span id="status-text">Ready</span></p>
+    </header>
+
+    <p class="time" id="time" role="timer" aria-live="off"><span id="time-main">00:00</span><span class="time-frac" id="time-frac">.00</span></p>
+    <p class="sr-only" id="spoken" aria-live="polite"></p>
+
+    <section class="laps-card" aria-labelledby="laps-label">
+      <h2 class="sr-only" id="laps-label">Laps</h2>
+      <div class="laps-head" id="laps-head" hidden>
+        <span>Lap</span>
+        <span>Split</span>
+        <span>Total</span>
+      </div>
+      <div class="laps-scroll" id="laps-scroll">
+        <p class="empty" id="empty">Tap Start, then Lap.</p>
+        <ol class="laps" id="laps" hidden></ol>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button type="button" class="btn ghost" id="secondary" disabled>Reset</button>
+      <button type="button" class="btn primary" id="primary">Start</button>
+    </div>
+  </main>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
