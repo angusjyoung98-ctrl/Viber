@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f3eee4" />
+    <meta
+      name="description"
+      content="A plain-language map of UK radio frequencies. It works offline after the first visit and does not receive signals."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="The Dial" />
+    <link rel="icon" href="/Viber/dial/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/Viber/dial/icons/icon-192.png" />
+    <title>The Dial — UK radio spectrum</title>
+    <script>
+      try {
+        var t = localStorage.getItem("dial-theme");
+        if (t !== "light" && t !== "dark") {
+          t = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute("content", t === "dark" ? "#141210" : "#f3eee4");
+        }
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="/Viber/dial/assets/index-B1InSOcm.js"></script>
+    <link rel="stylesheet" crossorigin href="/Viber/dial/assets/index-DLXFLsLY.css">
+  <link rel="manifest" href="/Viber/dial/manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
