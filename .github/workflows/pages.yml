@@ -28,10 +28,11 @@ jobs:
 
       - name: Collect site files
         run: |
-          mkdir -p _site/icons _site/dial
+          mkdir -p _site/icons _site/dial _site/basics
           cp index.html styles.css logic.js app.js sw.js manifest.webmanifest .nojekyll _site/
           cp icons/*.png _site/icons/
           cp -a dial/. _site/dial/
+          cp -a basics/. _site/basics/
 
       # upload-pages-artifact names the artifact github-pages. That artifact is
       # only visible to later jobs, so deploy runs after this job finishes.

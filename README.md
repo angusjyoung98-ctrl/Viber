@@ -12,3 +12,9 @@ https://angusjyoung98-ctrl.github.io/Viber/
 4. Confirm. Stopwatch opens full screen, without the browser bar.
 
 Pushes to `main` publish the site. Pages is set to build with GitHub Actions.
+
+## Also on this site
+
+[The Dial](https://angusjyoung98-ctrl.github.io/Viber/dial/) is a plain-language map of UK radio frequencies.
+
+[Circuit Basics](https://angusjyoung98-ctrl.github.io/Viber/basics/) is a set of phone lessons for before a breadboard kit: circuits, batteries, LEDs, resistors, how breadboard holes join, switches, then the diode and transistor used in a crystal radio. Add it to the home screen the same way as the stopwatch.
