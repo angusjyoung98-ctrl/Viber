@@ -210,6 +210,8 @@
   ensureLoop();
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(function () {});
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+      return reg.update();
+    }).catch(function () {});
   }
 })();

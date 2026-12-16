@@ -912,6 +912,8 @@ function resistorWidget(data) {
   render({ resetScroll: true });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+      return reg.update();
+    }).catch(function () {});
   }
 })();
