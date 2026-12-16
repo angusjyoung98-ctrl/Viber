@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "circuit-basics-v1";
+const CACHE = "circuit-basics-v2";
 
 function asset(path) {
   return new URL(path, self.location).href;

@@ -15,6 +15,15 @@
   ];
 
   const LIMITS = { battery: 1, led: 1, switch: 1, resistor: 3, wire: 6 };
+  const PART_KEY = [
+    { id: "battery", name: "Battery", note: "The bump on an AA cell is +. On a diagram the long bar is +." },
+    { id: "wire", name: "Wire", note: "A jumper wire. On a diagram it is just a line." },
+    { id: "resistor", name: "Resistor", note: "Coloured bands say how strong it is. The zigzag has no + end." },
+    { id: "led", name: "LED", note: "The longer leg is +. On the symbol, the bar is the short leg." },
+    { id: "switch", name: "Button", note: "A push button from a kit. The symbol stays open until you press." },
+    { id: "diode", name: "Diode", note: "The crystal-radio part. The painted band is the bar on the symbol." },
+    { id: "transistor", name: "Transistor", note: "The boost part. Three legs. The arrow on the symbol is the emitter." },
+  ];
   const TOOLS = [
     { id: "battery", name: "Battery", hint: "the push" },
     { id: "wire", name: "Wire", hint: "joins rows" },
@@ -38,7 +47,10 @@
     inspect: null,
     holding: false,
     prevCode: "",
+    partView: "real",
   };
+
+  let boardDraw = null;
 
   function load() {
     try {
@@ -55,6 +67,7 @@
       if (data.view === "lesson" || data.view === "practice" || data.view === "done" || data.view === "home") {
         state.view = data.view;
       }
+      if (data.partView === "symbol" || data.partView === "real") state.partView = data.partView;
     } catch (e) {}
   }
 
@@ -68,6 +81,7 @@
         doneGoals: state.doneGoals,
         answers: state.answers,
         boards: state.boards,
+        partView: state.partView,
       }));
     } catch (e) {}
   }
@@ -139,11 +153,13 @@
   function render(opts) {
     const prev = document.querySelector(".body");
     const scrollY = prev && !(opts && opts.resetScroll) ? prev.scrollTop : 0;
+    boardDraw = null;
     app.innerHTML = screenHtml();
     const next = document.querySelector(".body");
     if (next) next.scrollTop = scrollY;
     const heading = app.querySelector("h1");
     if (heading && opts && opts.resetScroll) heading.setAttribute("tabindex", "-1");
+    layoutParts();
   }
 
   function screenHtml() {
@@ -366,11 +382,26 @@ function resistorWidget(data) {
     const tools = TOOLS.map((tool) => {
       const full = countType(tool.id) >= LIMITS[tool.id];
       const on = state.tool === tool.id;
-      return '<button type="button" class="tool' + (on ? " is-on" : "") + '" data-act="tool" data-tool="' + tool.id + '"' + (full ? " disabled" : "") + '><span class="tool-name">' + tool.name + '</span><span class="tool-hint">' + (full ? "on board" : tool.hint) + "</span></button>";
+      return '<button type="button" class="tool' + (on ? " is-on" : "") + '" data-act="tool" data-tool="' + tool.id + '"' + (full ? " disabled" : "") + '>' + partSvg(tool.id, state.partView, {}, "pico") + '<span class="tool-name">' + tool.name + '</span><span class="tool-hint">' + (full ? "on board" : tool.hint) + "</span></button>";
     }).join("");
     const cancel = state.tool ? '<button type="button" class="textish" data-act="cancel-tool">Cancel</button>' : "";
+    const realOn = state.partView !== "symbol";
+    boardDraw = { parts: shown, ledOn: result.ledOn, view: realOn ? "real" : "symbol" };
 
-    return '<div class="screen practice"><header class="top"><div class="top-row">' + backButton() + '<div class="top-text"><p class="eyebrow">Practice</p><h1>' + esc(result.title) + '</h1></div></div></header><div class="body"><section class="status tone-' + result.tone + '" aria-live="polite"><div class="lamp' + (result.ledOn ? " on" : "") + '" aria-hidden="true"><span></span></div><div><p>' + esc(result.detail) + "</p>" + goalLine + "</div></section><div class=\"goal-row\">" + goals + '</div><p class="blurb">' + esc(goal.blurb) + '</p><button type="button" class="textish" data-act="reset-board">Start this goal again</button>' + chips + boardHtml({ rows: lib.ROW_COUNT, selected: state.inspect, pending: state.pending, parts: parts }) + '<p class="legend">The red rail is one connection. The blue rail is another. Each side of a numbered row is its own five holes. Left does not join right.</p></div><div class="dock"><div class="hint-row"><p class="hint">' + esc(hintText()) + "</p>" + cancel + "</div>" + hold + '<div class="tools">' + tools + "</div></div></div>";
+    return '<div class="screen practice"><header class="top"><div class="top-row">' + backButton() + '<div class="top-text"><p class="eyebrow">Practice</p><h1>' + esc(result.title) + '</h1></div></div></header><div class="body"><section class="status tone-' + result.tone + '" aria-live="polite"><div class="lamp' + (result.ledOn ? " on" : "") + '" aria-hidden="true"><span></span></div><div><p>' + esc(result.detail) + "</p>" + goalLine + "</div></section><div class=\"goal-row\">" + goals + '</div><p class="blurb">' + esc(goal.blurb) + '</p><button type="button" class="textish" data-act="reset-board">Start this goal again</button>' + viewToggleHtml(realOn) + boardHtml({ rows: lib.ROW_COUNT, selected: state.inspect, pending: state.pending }) + '<p class="legend">The red line on the left is the + rail: every hole in that strip is joined. The blue line on the right is the − rail. The groove in the middle splits the board. In one numbered row, a to e are joined, and f to j are a separate join.</p>' + chips + partsKeyHtml() + '</div><div class="dock"><div class="hint-row"><p class="hint">' + esc(hintText()) + "</p>" + cancel + "</div>" + hold + '<div class="tools">' + tools + "</div></div></div>";
+  }
+
+  function viewToggleHtml(realOn) {
+    return '<div class="view-toggle" role="group" aria-label="How the parts are drawn"><button type="button" data-act="part-view" data-view="real" aria-pressed="' + (realOn ? "true" : "false") + '">Real parts</button><button type="button" data-act="part-view" data-view="symbol" aria-pressed="' + (realOn ? "false" : "true") + '">Diagram symbols</button></div><p class="view-note">' + (realOn
+      ? "Real parts: what these look like in a starter kit."
+      : "Diagram symbols: how the same parts are drawn on a circuit diagram.") + "</p>";
+  }
+
+  function partsKeyHtml() {
+    const rows = PART_KEY.map((item) => {
+      return '<li class="key-row"><p class="key-name">' + esc(item.name) + '</p><div class="key-pair"><figure class="key-fig">' + partSvg(item.id, "real", {}, "pico") + '<figcaption>In the kit</figcaption></figure><figure class="key-fig">' + partSvg(item.id, "symbol", {}, "pico") + '<figcaption>On a diagram</figcaption></figure></div><p class="key-note">' + esc(item.note) + "</p></li>";
+    }).join("");
+    return '<section class="key"><h2>Same part, two drawings</h2><p class="key-lead">The picture on the left is the part in the kit. The picture on the right is its symbol on a circuit diagram.</p><ul class="key-list">' + rows + "</ul></section>";
   }
 
   function hintText() {
@@ -418,35 +449,250 @@ function resistorWidget(data) {
     if (p.type === "led") label = "LED · long leg (+) on " + lib.netLabel(p.a) + ", short leg (−) on " + lib.netLabel(p.b);
     if (p.type === "switch") label = "Button · " + lib.netLabel(p.a) + " to " + lib.netLabel(p.b) + (state.holding ? " · held" : " · open");
     const flip = p.type === "led" ? '<button type="button" data-act="flip">Flip</button>' : "";
-    return "<li><p>" + esc(label) + '</p><div class="part-actions">' + flip + '<button type="button" data-act="remove" data-id="' + esc(p.id) + '">Remove</button></div></li>';
+    const closed = p.type === "switch" && state.holding;
+    return '<li class="part-chip"><div class="chip-top">' + partSvg(p.type, state.partView, { lit: false, closed: closed }, "pico") + "<p>" + esc(label) + '</p></div><div class="part-actions">' + flip + '<button type="button" data-act="remove" data-id="' + esc(p.id) + '">Remove</button></div></li>';
+  }
+
+  function holes(count) {
+    let out = "";
+    for (let i = 0; i < count; i++) out += '<i class="hole"></i>';
+    return out;
+  }
+
+  function letters(text) {
+    return text.split("").map((ch) => '<span>' + ch + "</span>").join("");
   }
 
   function boardHtml(options) {
     const rows = options.rows;
-    const parts = options.parts || [];
-    function group(net, label, dots) {
+    function group(net, label, count, row, col, span) {
       const pending = options.pending === net;
       const selected = !pending && options.selected === net;
-      const pips = parts.filter((p) => p.a === net || p.b === net).slice(0, 4).map((p) => '<i class="pip ' + p.type + '"></i>').join("");
-      const marks = [];
-      for (let i = 0; i < dots; i++) marks.push('<i class="hole"></i>');
       const rail = net === "plus" ? " plus" : net === "minus" ? " minus" : "";
-      const tag = net === "plus" ? '<b class="rail-tag">+ red</b>' : net === "minus" ? '<b class="rail-tag">− blue</b>' : "";
-      return '<button type="button" class="group' + rail + (pending ? " is-pending" : "") + (selected ? " is-on" : "") + '" data-act="net" data-net="' + net + '" aria-label="' + esc(label) + '">' + tag + '<span class="holes">' + marks.join("") + '</span><span class="pips">' + pips + "</span></button>";
+      const place = ' style="grid-row:' + row + (span ? " / span " + span : "") + ";grid-column:" + col + '"';
+      const stack = rail ? " stack" : "";
+      return '<button type="button" class="group' + rail + stack + (pending ? " is-pending" : "") + (selected ? " is-on" : "") + '" data-act="net" data-net="' + net + '" aria-label="' + esc(label) + '"' + place + '><span class="holes">' + holes(count) + "</span></button>";
     }
-    let body = '<div class="rails">' +
-      group("plus", "Red positive rail. Every hole on this rail is joined.", 8) +
-      group("minus", "Blue negative rail. Every hole on this rail is joined.", 8) +
-      "</div>";
-    body += '<div class="letters" aria-hidden="true"><span></span><span>a to e</span><span></span><span>f to j</span></div>';
+    let body = "";
+    body += '<span class="rail-mark plus" style="grid-row:1;grid-column:2" aria-hidden="true">+</span>';
+    body += '<span class="lets" style="grid-row:1;grid-column:3" aria-hidden="true">' + letters("abcde") + "</span>";
+    body += '<span class="lets" style="grid-row:1;grid-column:5" aria-hidden="true">' + letters("fghij") + "</span>";
+    body += '<span class="rail-mark minus" style="grid-row:1;grid-column:6" aria-hidden="true">−</span>';
+    body += group("plus", "Red positive rail along the left side. Every hole in this strip is joined.", rows, 2, 2, rows);
+    body += group("minus", "Blue negative rail along the right side. Every hole in this strip is joined.", rows, 2, 6, rows);
     for (let i = 1; i <= rows; i++) {
-      body += '<div class="brow"><span class="rnum" aria-hidden="true">' + i + "</span>" +
-        group("L" + i, "Row " + i + " left, holes a to e, joined together.", 5) +
-        '<span class="gap" aria-hidden="true"></span>' +
-        group("R" + i, "Row " + i + " right, holes f to j, joined together.", 5) +
-        "</div>";
+      const grow = 1 + i;
+      body += '<span class="rn" style="grid-row:' + grow + ';grid-column:1" aria-hidden="true">' + i + "</span>";
+      body += group("L" + i, "Row " + i + ", holes a to e, joined together.", 5, grow, 3, 0);
+      body += group("R" + i, "Row " + i + ", holes f to j, joined together.", 5, grow, 5, 0);
     }
-    return '<div class="board">' + body + "</div>";
+    body += '<div class="bb-channel" style="grid-column:4;grid-row:2 / span ' + rows + '" aria-hidden="true"></div>';
+    body += '<svg class="bb-draw" aria-hidden="true"></svg>';
+    return '<div class="bb"><div class="bb-body">' + body + "</div></div>";
+  }
+
+  function partSvg(type, mode, opts, cls) {
+    const o = opts || {};
+    return '<svg class="' + cls + '" viewBox="0 0 64 32" aria-hidden="true">' + partInner(type, mode, o) + "</svg>";
+  }
+
+  function partInner(type, mode, o) {
+    const ink = "currentColor";
+    const lit = !!o.lit;
+    const closed = !!o.closed;
+    if (type === "wire") {
+      if (mode === "symbol") {
+        return '<line x1="4" y1="16" x2="60" y2="16" stroke="' + ink + '" stroke-width="2.2" stroke-linecap="round"/>';
+      }
+      return '<path d="M6 22 Q22 6 34 16 T58 11" fill="none" stroke="#2f7d46" stroke-width="3.2" stroke-linecap="round"/><circle cx="6" cy="22" r="3" fill="#d5d8dc" stroke="#666" stroke-width="1"/><circle cx="58" cy="11" r="3" fill="#d5d8dc" stroke="#666" stroke-width="1"/>';
+    }
+    if (type === "battery") {
+      if (mode === "symbol") {
+        return '<line x1="2" y1="16" x2="22" y2="16" stroke="' + ink + '" stroke-width="2"/><line x1="22" y1="6" x2="22" y2="26" stroke="' + ink + '" stroke-width="3.2"/><line x1="32" y1="10" x2="32" y2="22" stroke="' + ink + '" stroke-width="3.2"/><line x1="32" y1="16" x2="62" y2="16" stroke="' + ink + '" stroke-width="2"/>';
+      }
+      return '<line x1="1" y1="16" x2="8" y2="16" stroke="#c4473c" stroke-width="2.4"/><rect x="8" y="10" width="6" height="12" rx="1" fill="#d0d0d0" stroke="#333" stroke-width="1"/><rect x="13" y="6" width="34" height="20" rx="3" fill="#f7f7f7" stroke="#222" stroke-width="1.4"/><text x="30" y="20" text-anchor="middle" font-size="12" font-family="system-ui,sans-serif" fill="#333">+</text><line x1="47" y1="16" x2="62" y2="16" stroke="#222" stroke-width="2.4"/>';
+    }
+    if (type === "resistor") {
+      if (mode === "symbol") {
+        return '<polyline points="2,16 12,16 16,6 26,26 36,6 46,26 50,16 62,16" fill="none" stroke="' + ink + '" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>';
+      }
+      return '<line x1="2" y1="16" x2="14" y2="16" stroke="#b5b5b5" stroke-width="2.2"/><rect x="14" y="8" width="36" height="16" rx="3" fill="#e4cfa4" stroke="#a89060" stroke-width="1"/><rect x="20" y="8" width="3.2" height="16" fill="#c23b22"/><rect x="26" y="8" width="3.2" height="16" fill="#c23b22"/><rect x="32" y="8" width="3.2" height="16" fill="#8a5a2a"/><rect x="43" y="8" width="3.2" height="16" fill="#c6a15b"/><line x1="50" y1="16" x2="62" y2="16" stroke="#b5b5b5" stroke-width="2.2"/>';
+    }
+    if (type === "led") {
+      const glow = lit ? "#ff4d3a" : "#c5d0ca";
+      const arrow = lit ? "#e25a20" : ink;
+      if (mode === "symbol") {
+        return '<line x1="2" y1="16" x2="18" y2="16" stroke="' + ink + '" stroke-width="2"/><polygon points="18,7 18,25 32,16" fill="none" stroke="' + ink + '" stroke-width="2"/><line x1="32" y1="7" x2="32" y2="25" stroke="' + ink + '" stroke-width="2"/><line x1="32" y1="16" x2="62" y2="16" stroke="' + ink + '" stroke-width="2"/><line x1="36" y1="12" x2="48" y2="4" stroke="' + arrow + '" stroke-width="1.7"/><line x1="40" y1="17" x2="52" y2="9" stroke="' + arrow + '" stroke-width="1.7"/><polyline points="44,4 48,4 48,8" fill="none" stroke="' + arrow + '" stroke-width="1.5"/><polyline points="48,9 52,9 52,13" fill="none" stroke="' + arrow + '" stroke-width="1.5"/>';
+      }
+      return (lit ? '<circle cx="30" cy="13" r="14" fill="rgba(255,77,58,0.28)"/>' : "") + '<line x1="1" y1="22" x2="20" y2="22" stroke="#9a9a9a" stroke-width="2.2"/><line x1="40" y1="22" x2="54" y2="22" stroke="#9a9a9a" stroke-width="2.2"/><path d="M20 8 h12 a8 8 0 0 1 0 16 h-8 a6 6 0 0 1 -6 -6 v-4 a6 6 0 0 1 2 -6 z" fill="' + glow + '" stroke="#333" stroke-width="1.2"/><path d="M24 7 q6 -4 10 2" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.4"/>';
+    }
+    if (type === "switch") {
+      if (mode === "symbol") {
+        const arm = closed
+          ? '<line x1="18" y1="16" x2="46" y2="16" stroke="' + ink + '" stroke-width="2"/>'
+          : '<line x1="18" y1="16" x2="44" y2="7" stroke="' + ink + '" stroke-width="2"/>';
+        return '<line x1="2" y1="16" x2="18" y2="16" stroke="' + ink + '" stroke-width="2"/><circle cx="18" cy="16" r="2.3" fill="' + ink + '"/><circle cx="46" cy="16" r="2.3" fill="' + ink + '"/>' + arm + '<line x1="46" y1="16" x2="62" y2="16" stroke="' + ink + '" stroke-width="2"/>';
+      }
+      const cap = closed ? "#8d8d8d" : "#ececec";
+      return '<line x1="2" y1="18" x2="16" y2="18" stroke="#9a9a9a" stroke-width="2"/><line x1="48" y1="18" x2="62" y2="18" stroke="#9a9a9a" stroke-width="2"/><rect x="16" y="6" width="32" height="18" rx="2" fill="#f3f3f3" stroke="#333" stroke-width="1.2"/><rect x="24" y="8" width="16" height="10" rx="2" fill="' + cap + '" stroke="#555" stroke-width="1"/><line x1="22" y1="24" x2="20" y2="30" stroke="#888" stroke-width="1.6"/><line x1="42" y1="24" x2="44" y2="30" stroke="#888" stroke-width="1.6"/>';
+    }
+    if (type === "diode") {
+      if (mode === "symbol") {
+        return '<line x1="2" y1="16" x2="20" y2="16" stroke="' + ink + '" stroke-width="2"/><polygon points="20,7 20,25 36,16" fill="none" stroke="' + ink + '" stroke-width="2"/><line x1="36" y1="7" x2="36" y2="25" stroke="' + ink + '" stroke-width="2.4"/><line x1="36" y1="16" x2="62" y2="16" stroke="' + ink + '" stroke-width="2"/>';
+      }
+      return '<line x1="2" y1="16" x2="16" y2="16" stroke="#9a9a9a" stroke-width="2"/><rect x="16" y="10" width="30" height="12" rx="6" fill="#2c2c2c"/><rect x="38" y="10" width="6" height="12" fill="#e6e6e6"/><line x1="46" y1="16" x2="62" y2="16" stroke="#9a9a9a" stroke-width="2"/>';
+    }
+    if (type === "transistor") {
+      if (mode === "symbol") {
+        return '<circle cx="36" cy="16" r="13" fill="none" stroke="' + ink + '" stroke-width="1.5"/><line x1="2" y1="16" x2="28" y2="16" stroke="' + ink + '" stroke-width="1.7"/><line x1="28" y1="8" x2="28" y2="24" stroke="' + ink + '" stroke-width="2.2"/><line x1="28" y1="12" x2="46" y2="5" stroke="' + ink + '" stroke-width="1.7"/><line x1="28" y1="20" x2="44" y2="28" stroke="' + ink + '" stroke-width="1.7"/><polygon points="44,28 36,24 38,20" fill="' + ink + '"/>';
+      }
+      return '<path d="M22 4 h14 a8 8 0 0 1 8 8 v8 h-30 v-8 a8 8 0 0 1 8 -8 z" fill="#1c1c1c"/><rect x="22" y="4" width="8" height="16" fill="#1c1c1c"/><line x1="26" y1="20" x2="24" y2="30" stroke="#bdbdbd" stroke-width="2"/><line x1="33" y1="20" x2="33" y2="30" stroke="#bdbdbd" stroke-width="2"/><line x1="40" y1="20" x2="42" y2="30" stroke="#bdbdbd" stroke-width="2"/>';
+    }
+    return "";
+  }
+
+  function num(v) {
+    return Math.round(v * 10) / 10;
+  }
+
+  function layoutParts() {
+    const svg = document.querySelector(".bb-draw");
+    const body = document.querySelector(".bb-body");
+    if (!svg || !body || state.view !== "practice" || !boardDraw) return;
+    const width = body.clientWidth;
+    const height = body.clientHeight;
+    if (width < 20 || height < 20) return;
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    const origin = body.getBoundingClientRect();
+    function holeBox(net) {
+      const el = body.querySelector('.group[data-net="' + net + '"]');
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        cx: r.left - origin.left + r.width / 2,
+        cy: r.top - origin.top + r.height / 2,
+        left: r.left - origin.left,
+        top: r.top - origin.top,
+        width: r.width,
+        height: r.height,
+      };
+    }
+    const parts = boardDraw.parts || [];
+    const usedRail = { plus: [], minus: [] };
+    function isRail(net) {
+      return net === "plus" || net === "minus";
+    }
+    function railPoint(net, preferY) {
+      const b = holeBox(net);
+      const pad = 8;
+      const minY = b.top + pad;
+      const maxY = b.top + b.height - pad;
+      let y = preferY == null ? b.cy : preferY;
+      y = Math.max(minY, Math.min(maxY, y));
+      let guard = 0;
+      while (usedRail[net].some((taken) => Math.abs(taken - y) < 18) && guard < 6) {
+        y = Math.min(maxY, y + 20);
+        guard += 1;
+      }
+      usedRail[net].push(y);
+      return { x: b.cx, y: y };
+    }
+    function endPoint(net, preferY) {
+      const b = holeBox(net);
+      if (!b) return null;
+      if (!isRail(net)) return { x: b.cx, y: b.cy };
+      return railPoint(net, preferY);
+    }
+    const colors = ["#d64545", "#e2a04a", "#2f7d46", "#2f5278", "#7a4e96", "#c46a2c"];
+    let markup = "";
+    parts.forEach((p, index) => {
+      const aBox = holeBox(p.a);
+      const bBox = holeBox(p.b);
+      if (!aBox || !bBox) return;
+      let a;
+      let b;
+      if (isRail(p.a) && isRail(p.b)) {
+        const y = Math.min(aBox.top, bBox.top) + 16;
+        a = railPoint(p.a, y);
+        b = railPoint(p.b, y);
+      } else if (isRail(p.a)) {
+        b = { x: bBox.cx, y: bBox.cy };
+        a = railPoint(p.a, b.y);
+      } else if (isRail(p.b)) {
+        a = { x: aBox.cx, y: aBox.cy };
+        b = railPoint(p.b, a.y);
+      } else {
+        a = endPoint(p.a);
+        b = endPoint(p.b);
+      }
+      markup += drawOnBoard(p, a, b, colors[index % colors.length], boardDraw);
+    });
+    svg.innerHTML = markup;
+  }
+
+  function drawOnBoard(p, a, b, color, info) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const mode = info.view === "symbol" ? "symbol" : "real";
+    const lit = !!(info.ledOn && p.type === "led");
+    const closed = p.type === "switch" && !!p.closed;
+    if (p.type === "wire") return wireOnBoard(a, b, color, mode);
+    const scale = Math.max(0.42, Math.min(len / 96, 1));
+    let out = "";
+    if (p.type === "battery" && mode === "real") {
+      out += '<line x1="' + num(a.x) + '" y1="' + num(a.y) + '" x2="' + num(mx) + '" y2="' + num(my) + '" stroke="#c4473c" stroke-width="3" stroke-linecap="round"/>';
+      out += '<line x1="' + num(mx) + '" y1="' + num(my) + '" x2="' + num(b.x) + '" y2="' + num(b.y) + '" stroke="#222" stroke-width="3" stroke-linecap="round"/>';
+    } else if (mode === "symbol" && (p.type === "resistor" || p.type === "switch" || p.type === "led" || p.type === "battery")) {
+      out += leadStubs(a, b, scale);
+    } else {
+      const stroke = mode === "symbol" ? "#1c1915" : "#8a8a8a";
+      const width = mode === "symbol" ? 2 : 2.6;
+      out += '<line x1="' + num(a.x) + '" y1="' + num(a.y) + '" x2="' + num(b.x) + '" y2="' + num(b.y) + '" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round"/>';
+    }
+    if (mode === "real") {
+      out += '<circle cx="' + num(a.x) + '" cy="' + num(a.y) + '" r="3" fill="#d5d8dc" stroke="#555" stroke-width="1"/>';
+      out += '<circle cx="' + num(b.x) + '" cy="' + num(b.y) + '" r="3" fill="#d5d8dc" stroke="#555" stroke-width="1"/>';
+    }
+    out += '<g transform="translate(' + num(mx) + " " + num(my) + ") rotate(" + num(ang) + ") scale(" + num(scale) + ') translate(-32 -16)">';
+    out += partInner(p.type, mode, { lit: lit, closed: closed });
+    out += "</g>";
+    return out;
+  }
+
+  function leadStubs(a, b, scale) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const reach = Math.max(0, len / 2 - 32 * scale + 6);
+    const a2x = a.x + ux * reach;
+    const a2y = a.y + uy * reach;
+    const b2x = b.x - ux * reach;
+    const b2y = b.y - uy * reach;
+    return '<line x1="' + num(a.x) + '" y1="' + num(a.y) + '" x2="' + num(a2x) + '" y2="' + num(a2y) + '" stroke="#1c1915" stroke-width="2" stroke-linecap="round"/>' +
+      '<line x1="' + num(b2x) + '" y1="' + num(b2y) + '" x2="' + num(b.x) + '" y2="' + num(b.y) + '" stroke="#1c1915" stroke-width="2" stroke-linecap="round"/>';
+  }
+
+  function wireOnBoard(a, b, color, mode) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const bow = mode === "symbol" ? 0 : 14;
+    const cpx = (a.x + b.x) / 2 + (-dy / len) * bow;
+    const cpy = (a.y + b.y) / 2 + (dx / len) * bow;
+    const stroke = mode === "symbol" ? "#1c1915" : color;
+    const width = mode === "symbol" ? 2 : 3.4;
+    let d = '<path d="M ' + num(a.x) + " " + num(a.y) + " Q " + num(cpx) + " " + num(cpy) + " " + num(b.x) + " " + num(b.y) + '" fill="none" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round"/>';
+    if (mode === "real") {
+      d += '<circle cx="' + num(a.x) + '" cy="' + num(a.y) + '" r="3.2" fill="#d5d8dc" stroke="#666" stroke-width="1"/>';
+      d += '<circle cx="' + num(b.x) + '" cy="' + num(b.y) + '" r="3.2" fill="#d5d8dc" stroke="#666" stroke-width="1"/>';
+    }
+    return d;
   }
 
   function newId(type) {
@@ -626,6 +872,12 @@ function resistorWidget(data) {
       render({ keepScroll: true });
       return;
     }
+    if (act === "part-view") {
+      state.partView = target.getAttribute("data-view") === "symbol" ? "symbol" : "real";
+      save();
+      render({ keepScroll: true });
+      return;
+    }
     if (act === "flip") {
       const led = boardParts().find((p) => p.type === "led");
       if (!led) return;
@@ -653,6 +905,7 @@ function resistorWidget(data) {
 
   window.addEventListener("pointerup", () => setHolding(false));
   window.addEventListener("pointercancel", () => setHolding(false));
+  window.addEventListener("resize", () => layoutParts());
 
   load();
   if (state.view === "practice") boardParts();

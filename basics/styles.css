@@ -521,7 +521,7 @@ h2 { font-size: 1.15rem; line-height: 1.3; }
   margin: 0.35rem 0 0.7rem;
 }
 
-.part-list li {
+.part-chip {
   margin: 0 0 0.45rem;
   padding: 0.7rem 0.75rem;
   border-radius: 14px;
@@ -529,7 +529,8 @@ h2 { font-size: 1.15rem; line-height: 1.3; }
   border: 1px solid var(--line);
 }
 
-.part-list p { margin: 0; font-weight: 650; line-height: 1.35; }
+.chip-top { display: flex; gap: 0.65rem; align-items: center; }
+.chip-top p { margin: 0; font-weight: 650; line-height: 1.35; }
 
 .part-actions { display: flex; gap: 8px; margin-top: 0.5rem; }
 
@@ -542,104 +543,174 @@ h2 { font-size: 1.15rem; line-height: 1.3; }
   font-weight: 750;
 }
 
-.board {
-  margin-top: 0.35rem;
-  padding: 10px;
-  border-radius: 18px;
-  background: #f7f4ee;
-  color: #1c1915;
-  box-shadow: inset 0 0 0 1px rgba(28, 25, 21, 0.06), var(--shadow);
-}
-
-.rails { display: grid; gap: 6px; }
-
-.letters, .brow {
+.view-toggle {
   display: grid;
-  grid-template-columns: 1.35rem 1fr 0.65rem 1fr;
-  gap: 6px;
-  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0.35rem 0 0.25rem;
 }
 
-.letters {
-  margin: 8px 0 2px;
-  color: #6b645b;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.brow { margin-top: 6px; }
-
-.rnum {
-  text-align: center;
-  color: #6b645b;
-  font-size: 0.75rem;
+.view-toggle button {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--surface);
   font-weight: 750;
 }
 
-.group {
+.view-toggle button[aria-pressed="true"] {
+  background: #1f5c40;
+  border-color: #1f5c40;
+  color: #f4faf6;
+}
+
+.view-note { color: var(--muted); font-size: 0.92rem; margin-bottom: 0.45rem; }
+
+.bb {
+  width: min(100%, 22rem);
+  margin: 0.2rem auto 0.35rem;
+  padding: 10px 8px 12px;
+  border-radius: 8px;
+  color: #1c1915;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 32%),
+    #f3efe6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px #e3dacc,
+    0 10px 18px rgba(48, 36, 20, 0.12);
+}
+
+.bb-body {
   position: relative;
+  display: grid;
+  grid-template-columns: 0.9rem 2.15rem minmax(0, 1fr) 0.7rem minmax(0, 1fr) 2.15rem;
+  column-gap: 3px;
+  align-items: center;
+}
+
+.rail-mark {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.rail-mark.plus { color: #d32f2f; }
+.rail-mark.minus { color: #1565c0; }
+
+.group {
   display: flex;
   align-items: center;
-  min-height: 48px;
-  padding: 6px;
-  border: 1px solid #e4dcd0;
-  border-radius: 12px;
-  background: #fff;
+  min-height: 40px;
+  padding: 5px 1px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
   color: #1c1915;
 }
 
-.group.plus, .group.minus { min-height: 52px; padding-left: 8px; }
-.group.plus { box-shadow: inset 5px 0 0 #c4473c; }
-.group.minus { box-shadow: inset 5px 0 0 #2f5278; }
-
-.rail-tag {
-  flex: none;
-  width: 3.4rem;
-  font-size: 0.82rem;
-  text-align: left;
+.group.stack {
+  flex-direction: column;
+  align-self: stretch;
+  height: 100%;
+  min-height: 0;
+  padding: 4px 0;
+}
+.group.plus { box-shadow: inset 3px 0 0 #e53935; }
+.group.minus { box-shadow: inset -3px 0 0 #1e88e5; }
+.group.stack .holes {
+  flex-direction: column;
+  height: 100%;
+  justify-content: space-evenly;
 }
 
-.group.plus .rail-tag { color: #9d2f2a; }
-.group.minus .rail-tag { color: #1e4f86; }
-
-.group.is-on { outline: 3px solid #c48a2a; outline-offset: -3px; background: #fff6dc; }
-.group.is-pending { outline: 3px solid #9a4e2e; outline-offset: -3px; background: #fde8dc; }
+.group.is-on { background: rgba(212, 160, 48, 0.38); }
+.group.is-pending { background: rgba(154, 78, 46, 0.32); }
 
 .holes {
   display: flex;
-  justify-content: space-between;
+  justify-content: space-evenly;
+  align-items: center;
   width: 100%;
-  padding: 0 4px;
+}
+
+.lets {
+  display: flex;
+  justify-content: space-evenly;
+  color: #6f685f;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 2px 1px;
+}
+
+.rn {
+  text-align: center;
+  color: #6f685f;
+  font-size: 0.62rem;
+  font-weight: 700;
 }
 
 .hole {
-  width: 11px;
-  height: 11px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff, #c9c1b4 42%, #5e584f 78%);
+  background: radial-gradient(circle at 38% 32%, #5c5852, #1a1916 58%, #050505 82%);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
 }
 
-.pips {
+.bb-channel {
+  align-self: stretch;
+  margin: 4px 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c9c1b4, #b7aea0 42%, #ddd4c6 78%);
+  box-shadow: inset 0 1px 2px rgba(40, 30, 16, 0.28);
+}
+
+.bb-draw {
   position: absolute;
-  top: 4px;
-  right: 5px;
-  display: flex;
-  gap: 3px;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.pip { width: 8px; height: 8px; border-radius: 50%; }
-.pip.battery { background: #b85c38; }
-.pip.wire { background: #2f6f4e; }
-.pip.resistor { background: #c6a15b; }
-.pip.led { background: #d64545; }
-.pip.switch { background: #2f5278; }
+.pico { width: 64px; height: 32px; display: block; }
+.tool .pico { width: 48px; height: 22px; margin: 0 auto 1px; }
+.key-fig .pico { width: 76px; height: 38px; }
 
-.gap {
-  height: 22px;
-  border-radius: 5px;
-  background: linear-gradient(#ddd4c6, #cfc4b2);
+.key { margin: 0.8rem 0 0.4rem; }
+.key h2 { margin-bottom: 0.3rem; }
+.key-lead { color: var(--muted); font-size: 0.95rem; }
+.key-list { list-style: none; padding: 0; margin: 0; }
+.key-row {
+  margin: 0 0 0.55rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
+.key-name { font-weight: 750; margin: 0 0 0.35rem; }
+.key-pair { display: flex; gap: 8px; }
+.key-fig {
+  flex: 1;
+  margin: 0;
+  padding: 0.35rem 0.25rem 0.3rem;
+  border-radius: 10px;
+  background: #fffaf3;
+  color: #1c1915;
+  text-align: center;
+}
+.key-fig figcaption {
+  margin-top: 0.15rem;
+  color: #5c564c;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.key-note { margin: 0.4rem 0 0; font-size: 0.92rem; }
 
 .legend {
   margin-top: 0.7rem;
